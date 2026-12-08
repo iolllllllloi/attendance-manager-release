@@ -1,0 +1,26 @@
+# Publishes app.asar as a GitHub release whenever app.asar or RELEASE changes on main.
+# RELEASE: first line = tag (e.g. v0.5.61-b2612090237), the rest = release notes.
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [app.asar, RELEASE]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish app.asar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(head -n 1 RELEASE | tr -d '\r')
+          tail -n +2 RELEASE > notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" app.asar --clobber
+          else
+            gh release create "$TAG" app.asar --title "출석 매니저 $TAG" --notes-file notes.md --latest
+          fi
